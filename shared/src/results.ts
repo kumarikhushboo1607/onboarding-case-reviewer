@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { longText, shortText } from "./common";
 
+export const DecisionSchema = z.enum(["APPROVE", "REJECT", "REFER"]);
+export type Decision = z.infer<typeof DecisionSchema>;
+
 export const EvidenceSchema = z
   .object({
     path: shortText,
@@ -35,7 +38,7 @@ export type RiskIndicatorResult = z.infer<typeof RiskIndicatorResultSchema>;
 export const RecommendationResultSchema = z
   .object({
     ...resultFields,
-    decision: z.enum(["APPROVE", "REJECT", "REFER"]),
+    decision: DecisionSchema,
     reasons: z
       .array(z.object({ findingCode: shortText, explanation: longText }).strict())
       .max(50),
