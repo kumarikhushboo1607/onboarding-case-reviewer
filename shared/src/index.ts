@@ -1,8 +1,10 @@
 import { z } from "zod";
+import { SyntheticIdSchema } from "./common";
 
-export const SyntheticIdSchema = z
-  .string()
-  .regex(/^SYN-[A-Z]{3}-\d{4}$/, "ID must match SYN-XXX-0000");
+export { SyntheticIdSchema };
+export * from "./case";
+export * from "./results";
+export * from "./run";
 
 export const CaseSchema = z.strictObject({
   id: SyntheticIdSchema,

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
-  "scripts": { "typecheck": "tsc" },
-  "dependencies": { "zod": "^4.6.7" }
+  "scripts": { "typecheck": "tsc", "validate": "tsx scripts/validate-samples.ts" },
+  "dependencies": { "zod": "^4.6.7" },
+  "devDependencies": { "@types/node": "^22.20.8", "tsx": "^4.23.16" }
 }

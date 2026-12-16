@@ -8,6 +8,7 @@
     "dev": "concurrently -k -n server,web \"npm run dev -w server\" \"npm run dev -w web\"",
     "test": "vitest run",
     "seed": "npm run seed -w server",
+    "validate:samples": "npm run validate -w shared",
     "typecheck": "npm run typecheck --workspaces"
   },
   "devDependencies": {
