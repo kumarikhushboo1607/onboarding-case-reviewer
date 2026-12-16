@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { longText, shortText } from "./common";
+import { RiskIndicatorsSchema } from "./case";
+import { SyntheticIdSchema, longText, shortText } from "./common";
 
 export const DecisionSchema = z.enum(["APPROVE", "REJECT", "REFER"]);
 export type Decision = z.infer<typeof DecisionSchema>;
@@ -26,13 +27,51 @@ const resultFields = {
   confidence: z.number().min(0).max(1),
 };
 
-export const DocumentCompletenessResultSchema = z.object(resultFields).strict();
+export const RequiredDocumentSchema = z.enum([
+  "identity_document",
+  "proof_of_address",
+  "company_registration",
+]);
+export type RequiredDocument = z.infer<typeof RequiredDocumentSchema>;
+
+export const DocumentCompletenessResultSchema = z
+  .object({
+    ...resultFields,
+    missing: z.array(RequiredDocumentSchema).max(3),
+    expired: z.array(SyntheticIdSchema).max(20),
+  })
+  .strict();
 export type DocumentCompletenessResult = z.infer<typeof DocumentCompletenessResultSchema>;
 
-export const IdentityConsistencyResultSchema = z.object(resultFields).strict();
+export const IdentityFieldSchema = z.enum(["name", "dateOfBirth", "address"]);
+export type IdentityField = z.infer<typeof IdentityFieldSchema>;
+
+export const IdentityConsistencyResultSchema = z
+  .object({
+    ...resultFields,
+    mismatches: z
+      .array(
+        z
+          .object({ field: IdentityFieldSchema, profilePath: shortText, documentPath: shortText })
+          .strict(),
+      )
+      .max(50),
+    underage: z.boolean(),
+  })
+  .strict();
 export type IdentityConsistencyResult = z.infer<typeof IdentityConsistencyResultSchema>;
 
-export const RiskIndicatorResultSchema = z.object(resultFields).strict();
+export const RiskLevelSchema = z.enum(["low", "medium", "high"]);
+export type RiskLevel = z.infer<typeof RiskLevelSchema>;
+
+export const RiskIndicatorResultSchema = z
+  .object({
+    ...resultFields,
+    score: z.number().int().min(0).max(100),
+    level: RiskLevelSchema,
+    drivers: z.array(RiskIndicatorsSchema.keyof()).max(5),
+  })
+  .strict();
 export type RiskIndicatorResult = z.infer<typeof RiskIndicatorResultSchema>;
 
 export const RecommendationResultSchema = z
@@ -41,6 +80,7 @@ export const RecommendationResultSchema = z
     decision: DecisionSchema,
     reasons: z
       .array(z.object({ findingCode: shortText, explanation: longText }).strict())
+      .min(1)
       .max(50),
     summary: longText,
   })

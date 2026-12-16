@@ -92,3 +92,28 @@ export function verifyAuditChain(db: Db, runId: string | null): ChainVerificatio
   }
   return { valid: true, brokenAtEventId: null };
 }
+
+/** Read-only, and lenient about content so a tampered event can still be inspected. */
+export function listAuditEvents(db: Db, runId: string) {
+  const rows = z
+    .array(RowSchema)
+    .parse(db.prepare("SELECT * FROM audit_events WHERE run_id IS ? ORDER BY id").all(runId));
+  return rows.map((row) => {
+    let detail: unknown = row.detail_json;
+    try {
+      detail = z.looseObject({ data: z.unknown() }).parse(JSON.parse(row.detail_json)).data;
+    } catch {
+      // Left as the raw string. verifyAuditChain reports the event as broken.
+    }
+    return {
+      id: formatId("AUD", row.id),
+      runId: row.run_id,
+      ts: row.ts,
+      actor: row.actor,
+      eventType: row.event_type,
+      detail,
+      prevHash: row.prev_hash,
+      hash: row.hash,
+    };
+  });
+}

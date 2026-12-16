@@ -3,7 +3,6 @@ import {
   StepOutcomeSchema,
   type AgentName,
   type AgentStep,
-  type StepOutcome,
 } from "@ocr/shared";
 import { z } from "zod";
 import { appendAuditEvent } from "./audit";
@@ -12,21 +11,26 @@ import { nextId } from "./ids";
 
 const SELECT = `SELECT id, run_id AS runId, agent_name AS agentName, attempt, status,
   fields_shared AS fieldsShared, input_json AS input, output_json AS output, error,
-  started_at AS startedAt, finished_at AS finishedAt FROM agent_steps`;
+  trace_json AS trace,   started_at AS startedAt, finished_at AS finishedAt FROM agent_steps`;
 
 const RowSchema = z.looseObject({
   fieldsShared: z.string(),
   input: z.string(),
   output: z.string().nullable(),
+  trace: z.string().nullable(),
 });
 
+const fromJson = (text: string | null): unknown => (text === null ? null : JSON.parse(text));
+const toJson = (value: unknown): string | null => (value === null ? null : JSON.stringify(value));
+
 function toStep(row: unknown): AgentStep {
-  const { fieldsShared, input, output, ...rest } = RowSchema.parse(row);
+  const { fieldsShared, input, output, trace, ...rest } = RowSchema.parse(row);
   return AgentStepSchema.parse({
     ...rest,
     fieldsShared: JSON.parse(fieldsShared),
     input: JSON.parse(input),
-    output: output === null ? null : JSON.parse(output),
+    output: fromJson(output),
+    trace: fromJson(trace),
   });
 }
 
@@ -52,6 +56,7 @@ export function startStep(
         status: "RUNNING",
         output: null,
         error: null,
+        trace: null,
         startedAt: new Date().toISOString(),
         finishedAt: null,
       });
@@ -80,8 +85,15 @@ export function startStep(
     .immediate();
 }
 
-export function finishStep(db: Db, id: string, outcome: StepOutcome): AgentStep {
-  const result = StepOutcomeSchema.parse(outcome);
+/** The outcome is validated here, so the output may come straight from an agent. */
+export type StepOutcomeInput = (
+  | { status: "SUCCEEDED"; output: unknown }
+  | { status: "FAILED"; error: string }
+) & { trace?: unknown };
+
+export function finishStep(db: Db, id: string, outcome: StepOutcomeInput): AgentStep {
+  const { trace, ...rest } = outcome;
+  const result = StepOutcomeSchema.parse(rest);
   return db
     .transaction(() => {
       const row = db.prepare(`${SELECT} WHERE id = ?`).get(id);
@@ -90,14 +102,16 @@ export function finishStep(db: Db, id: string, outcome: StepOutcome): AgentStep 
       const finished = AgentStepSchema.parse({
         ...current,
         ...result,
+        trace: trace ?? null,
         finishedAt: new Date().toISOString(),
       });
       db.prepare(
         `UPDATE agent_steps SET status = @status, output_json = @output, error = @error,
-         finished_at = @finishedAt WHERE id = @id`,
+         trace_json = @trace, finished_at = @finishedAt WHERE id = @id`,
       ).run({
         ...finished,
-        output: finished.output === null ? null : JSON.stringify(finished.output),
+        output: toJson(finished.output),
+        trace: toJson(finished.trace),
       });
       appendAuditEvent(db, {
         runId: finished.runId,

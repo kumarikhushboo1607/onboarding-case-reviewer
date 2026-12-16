@@ -1,14 +1,31 @@
 import { OnboardingCaseSchema, SyntheticIdSchema, type OnboardingCase } from "@ocr/shared";
 import { z } from "zod";
 import { appendAuditEvent } from "./audit";
+import { syntheticGuard, type SyntheticViolation } from "../security/synthetic-guard";
 import type { Db } from "./db";
 
 function parsePayload(payload: unknown): OnboardingCase {
   return OnboardingCaseSchema.parse(JSON.parse(z.string().parse(payload)));
 }
 
-/** Returns false, and changes nothing, if a case with this ID already exists. */
-export function insertCase(db: Db, input: OnboardingCase): boolean {
+export class SyntheticGuardError extends Error {
+  constructor(readonly violations: SyntheticViolation[]) {
+    super(`case rejected as not synthetic: ${violations.map((v) => v.path).join(", ")}`);
+  }
+}
+
+/**
+ * Returns false, and changes nothing, if a case with this ID already exists. Throws on a
+ * non-synthetic case, after logging the guard hit outside any transaction so it is kept.
+ */
+export function insertCase(db: Db, input: unknown): boolean {
+  const guard = syntheticGuard(input);
+  if (!guard.ok) {
+    // Paths come from the caller's keys, so bound them to keep the audit event a sane size.
+    const violations = guard.violations.slice(0, 20).map((v) => ({ ...v, path: v.path.slice(0, 200) }));
+    appendAuditEvent(db, { runId: null, actor: "system", eventType: "guard.synthetic", detail: { violations } });
+    throw new SyntheticGuardError(violations);
+  }
   const onboardingCase = OnboardingCaseSchema.parse(input);
   return db
     .transaction(() => {

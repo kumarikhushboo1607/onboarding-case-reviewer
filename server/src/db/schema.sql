@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS agent_steps (
   input_json    TEXT NOT NULL,
   output_json   TEXT,
   error         TEXT,
+  trace_json    TEXT,
   started_at    TEXT NOT NULL,
   finished_at   TEXT,
   UNIQUE (run_id, agent_name, attempt)

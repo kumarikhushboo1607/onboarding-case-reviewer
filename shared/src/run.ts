@@ -9,11 +9,15 @@ export type AutonomyMode = z.infer<typeof AutonomyModeSchema>;
 export const RunStatusSchema = z.enum([
   "PENDING",
   "RUNNING",
-  "AWAITING_APPROVAL",
+  "AWAITING_HUMAN",
   "COMPLETED",
   "FAILED",
 ]);
 export type RunStatus = z.infer<typeof RunStatusSchema>;
+
+/** The only actions the ActionGate may execute. */
+export const ActionSchema = z.enum(["ACTIVATE_ACCOUNT", "REJECT_APPLICATION", "REQUEST_MORE_INFO"]);
+export type Action = z.infer<typeof ActionSchema>;
 
 export const StepStatusSchema = z.enum(["PENDING", "RUNNING", "SUCCEEDED", "FAILED", "SKIPPED"]);
 export type StepStatus = z.infer<typeof StepStatusSchema>;
@@ -53,7 +57,7 @@ export const RunSchema = z
     status: RunStatusSchema,
     decision: DecisionSchema.nullable(),
     confidence: z.number().min(0).max(1).nullable(),
-    finalAction: shortText.nullable(),
+    finalAction: ActionSchema.nullable(),
     createdAt: isoDateTime,
     completedAt: isoDateTime.nullable(),
   })
@@ -81,6 +85,8 @@ export const AgentStepSchema = z
     input: jsonPayload,
     output: jsonPayload.nullable(),
     error: longText.nullable(),
+    /** For LLM calls: the masked prompt and the output check. */
+    trace: jsonPayload.nullable(),
     startedAt: isoDateTime,
     finishedAt: isoDateTime.nullable(),
   })

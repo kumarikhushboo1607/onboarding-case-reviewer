@@ -1,8 +1,11 @@
 import { createApp } from "./app";
+import { loadConfig } from "./config";
+import { openDb } from "./db/db";
 
-const PORT = 4000;
+const { port, databasePath } = loadConfig();
 
-createApp().listen(PORT, (error) => {
+// Loopback only: the API has no authentication.
+createApp(openDb(databasePath)).listen(port, "127.0.0.1", (error) => {
   if (error) throw error;
-  console.log(`server listening on http://localhost:${PORT}`);
+  console.log(`server listening on http://localhost:${port}`);
 });
