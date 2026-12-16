@@ -55,7 +55,7 @@ export function updateRun(db: Db, id: string, actor: Actor, update: RunUpdate): 
     .transaction(() => {
       const current = getRun(db, id);
       if (!current) throw new Error(`unknown run ${id}`);
-      const finished = changes.status === "COMPLETED" || changes.status === "FAILED";
+      const finished = ["AUTO_COMPLETED", "COMPLETED", "FAILED"].includes(changes.status ?? "");
       const next = RunSchema.parse({
         ...current,
         ...changes,

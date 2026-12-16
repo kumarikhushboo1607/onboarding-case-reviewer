@@ -10,6 +10,9 @@ export const RunStatusSchema = z.enum([
   "PENDING",
   "RUNNING",
   "AWAITING_HUMAN",
+  /** The ActionGate executed the action with no human involved. */
+  "AUTO_COMPLETED",
+  /** Closed by a human decision. */
   "COMPLETED",
   "FAILED",
 ]);

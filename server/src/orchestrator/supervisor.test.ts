@@ -20,7 +20,7 @@ beforeEach(() => {
 
 describe("Supervisor in EXCEPTION_ONLY mode", () => {
   it.each([
-    ["SYN-CASE-0001", "APPROVE", "COMPLETED", "ACTIVATE_ACCOUNT", []],
+    ["SYN-CASE-0001", "APPROVE", "AUTO_COMPLETED", "ACTIVATE_ACCOUNT", []],
     ["SYN-CASE-0002", "REFER", "AWAITING_HUMAN", null, []],
     ["SYN-CASE-0003", "REFER", "AWAITING_HUMAN", null, []],
     ["SYN-CASE-0004", "REFER", "AWAITING_HUMAN", null, []],

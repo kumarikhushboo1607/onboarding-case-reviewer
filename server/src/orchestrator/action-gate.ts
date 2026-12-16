@@ -73,7 +73,7 @@ export class ActionGate {
 
     const decision = { decision: recommendation?.decision ?? null, confidence: recommendation?.confidence ?? null };
     if (guards.length === 0 && proposedAction) {
-      this.execute(runId, proposedAction, decision);
+      this.execute(runId, proposedAction, "AUTO_COMPLETED", decision);
       return { proposedAction, executedAction: proposedAction, guards };
     }
 
@@ -106,7 +106,7 @@ export class ActionGate {
           eventType: "human.decision",
           detail: { actor, decision, reason },
         });
-        this.execute(runId, ACTION_FOR[decision]);
+        this.execute(runId, ACTION_FOR[decision], "COMPLETED");
         return getRun(this.db, runId) ?? null;
       })
       .immediate();
@@ -121,7 +121,12 @@ export class ActionGate {
     throw new RunNotAwaitingHumanError(runId);
   }
 
-  private execute(runId: string, action: unknown, changes: RunUpdate = {}): void {
+  private execute(
+    runId: string,
+    action: unknown,
+    status: "AUTO_COMPLETED" | "COMPLETED",
+    changes: RunUpdate = {},
+  ): void {
     const allowed = ActionSchema.safeParse(action);
     if (!allowed.success) {
       // Written outside any transaction so the guard hit survives the throw.
@@ -141,7 +146,7 @@ export class ActionGate {
           eventType: "action.executed",
           detail: { action: allowed.data },
         });
-        updateRun(this.db, runId, "action_gate", { status: "COMPLETED", finalAction: allowed.data, ...changes });
+        updateRun(this.db, runId, "action_gate", { status, finalAction: allowed.data, ...changes });
       })
       .immediate();
   }
