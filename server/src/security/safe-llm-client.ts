@@ -1,15 +1,7 @@
+import type { LlmCallTrace } from "@ocr/shared";
 import { SummaryRequestSchema, SummarySchema, type LlmClient, type SummaryRequest } from "../agents/llm";
 import { outputGuard, templateSummary } from "./output-guard";
 import { piiMasker, type KnownPii } from "./pii-masker";
-
-export type LlmCallTrace = {
-  /** Exactly what the model was sent. */
-  maskedPrompt: SummaryRequest;
-  masked: Record<string, number>;
-  /** The model's reply, masked too. Null if the call threw. */
-  response: string | null;
-  outputGuard: { passed: boolean; violations: string[] } | null;
-};
 
 /**
  * The only LLM access agents get (AgentContext.llm). It masks PII before every call,

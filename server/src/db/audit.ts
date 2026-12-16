@@ -1,5 +1,11 @@
 import { createHash } from "node:crypto";
-import { AuditEventInputSchema, AuditEventSchema, type AuditEventInput } from "@ocr/shared";
+import {
+  AuditEventInputSchema,
+  AuditEventSchema,
+  type AuditEventInput,
+  type AuditEventView,
+  type ChainVerification,
+} from "@ocr/shared";
 import { z } from "zod";
 import type { Db } from "./db";
 import { formatId } from "./ids";
@@ -75,10 +81,6 @@ function isWellFormed(row: Row): boolean {
   }
 }
 
-export type ChainVerification =
-  | { valid: true; brokenAtEventId: null }
-  | { valid: false; brokenAtEventId: string };
-
 export function verifyAuditChain(db: Db, runId: string | null): ChainVerification {
   const rows = z
     .array(RowSchema)
@@ -94,7 +96,7 @@ export function verifyAuditChain(db: Db, runId: string | null): ChainVerificatio
 }
 
 /** Read-only, and lenient about content so a tampered event can still be inspected. */
-export function listAuditEvents(db: Db, runId: string) {
+export function listAuditEvents(db: Db, runId: string): AuditEventView[] {
   const rows = z
     .array(RowSchema)
     .parse(db.prepare("SELECT * FROM audit_events WHERE run_id IS ? ORDER BY id").all(runId));

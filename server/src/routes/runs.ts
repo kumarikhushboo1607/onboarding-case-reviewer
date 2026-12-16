@@ -2,10 +2,11 @@ import {
   FindingSchema,
   HumanDecisionRequestSchema,
   SyntheticIdSchema,
-  type AgentName,
   type AgentStep,
   type Finding,
   type Run,
+  type RunDetail,
+  type SourcedFinding,
 } from "@ocr/shared";
 import { Router } from "express";
 import { z } from "zod";
@@ -18,8 +19,6 @@ import { ActionGate, RunNotAwaitingHumanError } from "../orchestrator/action-gat
 
 const OutputSchema = z.looseObject({ findings: z.array(FindingSchema) });
 const RecommendationStepInputSchema = z.looseObject({ securityFindings: z.array(FindingSchema) });
-
-type SourcedFinding = { source: AgentName | "security"; finding: Finding };
 
 /** Each distinct finding once, attributed to whoever raised it first. */
 function findingsFrom(steps: AgentStep[]): SourcedFinding[] {
@@ -52,7 +51,8 @@ export function runsRouter(db: Db): Router {
   router.get("/:id", (req, res) => {
     const run = findRun(req.params.id);
     const steps = listSteps(db, run.id);
-    res.json({ run, steps, findings: findingsFrom(steps), auditEvents: listAuditEvents(db, run.id) });
+    const detail: RunDetail = { run, steps, findings: findingsFrom(steps), auditEvents: listAuditEvents(db, run.id) };
+    res.json(detail);
   });
 
   router.get("/:id/audit/verify", (req, res) => {
